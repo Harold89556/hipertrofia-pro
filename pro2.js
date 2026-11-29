@@ -324,8 +324,10 @@
     if (voiceOn()) {
       const ls = lastSet; lastSet = null;
       const ni = nextInfo(ls);
+      // v64: última serie de pesas del día → «Pesas terminadas. Ahora cardio suave.» (en vez de «¡A trabajar!» al final del descanso)
+      const cv = ni && ni.last && ni.lastEx && window.hpCardioVoice ? window.hpCardioVoice(true) : null; if (cv) ni.msg = [cv];
       const first = ni && ni.first ? ni.first : !ls ? '' : ni && ni.last ? (ni.lastEx ? (motOn() ? pick('sess') : P().exDone) : (motOn() ? pick('exLast') : P().exDone)) : (motOn() ? pick('set') : P().done);
-      say([first, P().rest(sec), ...(window.hpCycleVoice ? window.hpCycleVoice() : []), ...(window.hpFuelVoice ? window.hpFuelVoice() : [])]);
+      say([first, cv, P().rest(sec), ...(window.hpCycleVoice ? window.hpCycleVoice() : []), ...(window.hpFuelVoice ? window.hpFuelVoice() : [])]);
       if (ni) prefetch(ni.msg);
       let curName = (ni && ni.curName) || '', nextName = (ni && ni.nextName) || '';
       if (ls && (!curName || !nextName)) {

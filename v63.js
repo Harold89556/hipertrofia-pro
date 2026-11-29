@@ -9,7 +9,7 @@
   const TT = {
     es: {
       lim: 'Máximo {m} en {z}. Se carga de a {s}.', zLo: 'tren inferior', zUp: 'torso superior', unit: 'Unidad de peso', unitHint: 'Los kilos se guardan igual; solo cambia cómo los ves y cómo te los dice la voz.', uTip: 'Tocá para cambiar kg / lb',
-      sTitle: '🩹 Dolor muscular hoy', sSub: 'Antes de entrenar · 10 segundos', sHow: 'Leve = rigidez que se va con 10-15 min de calentamiento. Fuerte = duele al tocar o al estirar, perdés fuerza o molesta la articulación o el tendón.',
+      sTitle: '🩹 Dolor muscular hoy', sSub: 'Antes de entrenar · 10 segundos', sHow: 'Leve = rigidez que se va con el calentamiento. Fuerte = duele al tocar o al estirar, perdés fuerza o molesta la articulación o el tendón.',
       s0: 'Nada', s1: 'Leve', s2: 'Fuerte', sOk: 'Sin dolor: sesión normal', sNone: 'Elegí cómo llega cada músculo',
       sAdj: '🩹 Sesión ajustada solo por hoy para {m}: carga ~12 % más baja, RIR 2-3, bajadas controladas sin excéntricas pesadas; los básicos con barra o mancuernas pasan a máquina o unilateral. Tus ejercicios fijos del ciclo no cambian.',
       sStrong: '⛔ {m}: dolor fuerte o articular. Ese músculo necesita 24-48 h más de descanso (hasta el {d}).', sWhat: '¿Qué hacemos hoy?',
@@ -26,7 +26,7 @@
     },
     en: {
       lim: 'Max {m} for {z}. Loads go up in steps of {s}.', zLo: 'lower body', zUp: 'upper body', unit: 'Weight unit', unitHint: 'Your loads are stored the same way; this only changes how you see them and how the voice says them.', uTip: 'Tap to switch kg / lb',
-      sTitle: '🩹 Muscle soreness today', sSub: 'Before training · 10 seconds', sHow: 'Mild = stiffness that goes away after a 10-15 min warm-up. Strong = hurts to touch or stretch, strength loss, or joint/tendon discomfort.',
+      sTitle: '🩹 Muscle soreness today', sSub: 'Before training · 10 seconds', sHow: 'Mild = stiffness that goes away with the warm-up. Strong = hurts to touch or stretch, strength loss, or joint/tendon discomfort.',
       s0: 'None', s1: 'Mild', s2: 'Strong', sOk: 'No soreness: normal session', sNone: 'Pick how each muscle feels',
       sAdj: '🩹 Session adjusted for today only for {m}: ~12% lighter load, RIR 2-3, controlled lowering with no heavy eccentrics; barbell and dumbbell compounds switch to a machine or single-side version. Your fixed cycle exercises don\'t change.',
       sStrong: '⛔ {m}: strong or joint pain. That muscle needs 24-48 h more rest (until {d}).', sWhat: 'What do we do today?',
@@ -43,7 +43,7 @@
     },
     pt: {
       lim: 'Máximo {m} em {z}. A carga sobe de {s} em {s}.', zLo: 'membros inferiores', zUp: 'tronco superior', unit: 'Unidade de peso', unitHint: 'As cargas são salvas igual; só muda como você as vê e como a voz as diz.', uTip: 'Toque para trocar kg / lb',
-      sTitle: '🩹 Dor muscular hoje', sSub: 'Antes de treinar · 10 segundos', sHow: 'Leve = rigidez que passa com 10-15 min de aquecimento. Forte = dói ao tocar ou alongar, perda de força ou incômodo na articulação ou no tendão.',
+      sTitle: '🩹 Dor muscular hoje', sSub: 'Antes de treinar · 10 segundos', sHow: 'Leve = rigidez que passa com o aquecimento. Forte = dói ao tocar ou alongar, perda de força ou incômodo na articulação ou no tendão.',
       s0: 'Nada', s1: 'Leve', s2: 'Forte', sOk: 'Sem dor: sessão normal', sNone: 'Escolha como está cada músculo',
       sAdj: '🩹 Sessão ajustada só hoje para {m}: carga ~12 % menor, RIR 2-3, descida controlada sem excêntricas pesadas; os básicos com barra ou halteres passam para máquina ou unilateral. Seus exercícios fixos do ciclo não mudam.',
       sStrong: '⛔ {m}: dor forte ou articular. Esse músculo precisa de 24-48 h a mais de descanso (até {d}).', sWhat: 'O que fazemos hoje?',
@@ -358,7 +358,7 @@
           const d = out[dk]; if (!d || d.recovery || !d.exercises || !d.exercises.length) return;
           const exs = d.exercises.slice();
           const add = [], G = T('g') || {};
-          FIN[dk].forEach(f => { if (exs.some(e => e.name === f[0] || e.origName === f[0])) return; const x = finEx(dk, exs.length, f, sw); exs.push(x); add.push((x.finisher === 'abs' ? G.abdomen : G.antebrazos) + ' +' + (x.sets || 3)); });
+          FIN[dk].forEach(f => { if (exs.some(e => e.name === f[0] || e.origName === f[0])) return; const ci = exs.findIndex(e => /cardio|liss/i.test(e.origName || e.name)); const at = ci >= 0 ? ci : exs.length; const x = finEx(dk, at, f, sw); exs.splice(at, 0, x); /* v64: el cardio suave queda siempre al final */ add.push((x.finisher === 'abs' ? G.abdomen : G.antebrazos) + ' +' + (x.sets || 3)); });
           const vol = d.volume && add.length ? String(d.volume).replace(/\.\s*$/, '') + ' | ' + add.join(' | ') + '.' : d.volume;
           out[dk] = Object.assign({}, d, { exercises: exs, volume: vol });
         });
