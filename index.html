@@ -2333,7 +2333,7 @@
   "timer.warmupRest": "DESCANSO APROXIMACIÓN",
   "timer.restEx": "DESCANSO: {name}",
   "timer.done": "¡DESCANSO COMPLETADO!",
-  "rec.up": "{w} kg (Progresión: +2,5 kg por superar reps)",
+  "rec.up": "{w} kg (Progresión: +5 kg por superar reps)",
   "rec.keep": "{w} kg (Mantener carga anterior)",
   "rec.max": "{w} kg (Tu carga más alta registrada: seguí con ella hasta superarla)",
   "rec.init": "{w} kg (Estimado inicial conservador: ajústalo para llegar al RIR indicado)",
@@ -2988,7 +2988,7 @@
   "timer.warmupRest": "RAMP-UP REST",
   "timer.restEx": "REST: {name}",
   "timer.done": "REST COMPLETE!",
-  "rec.up": "{w} kg (Progression: +2.5 kg for beating your reps)",
+  "rec.up": "{w} kg (Progression: +5 kg for beating your reps)",
   "rec.keep": "{w} kg (Keep your previous load)",
   "rec.max": "{w} kg (Your heaviest logged load: stay with it until you beat it)",
   "rec.init": "{w} kg (Conservative starting estimate: adjust it to reach the target RIR)",
@@ -3887,7 +3887,7 @@
   "timer.warmupRest": "DESCANSO DE APROXIMAÇÃO",
   "timer.restEx": "DESCANSO: {name}",
   "timer.done": "DESCANSO CONCLUÍDO!",
-  "rec.up": "{w} kg (Progressão: +2,5 kg por superar as reps)",
+  "rec.up": "{w} kg (Progressão: +5 kg por superar as reps)",
   "rec.keep": "{w} kg (Manter a carga anterior)",
   "rec.max": "{w} kg (Sua carga mais alta registrada: siga com ela até superá-la)",
   "rec.init": "{w} kg (Estimativa inicial conservadora: ajuste para chegar ao RIR indicado)",
@@ -5473,8 +5473,8 @@
         const lastWeight = parseFloat(records[0].weight);
         const lastReps = parseInt(records[0].reps || 8);
         const maxW = hpMaxKg(exName);
-        if (lastReps >= 10 && lastWeight + 2.5 >= maxW) {
-          return t('rec.up', { w: fmtN(lastWeight + 2.5) });
+        if (lastReps >= 10 && lastWeight + 5 >= maxW) { // v63: de a 5 kg
+          return t('rec.up', { w: fmtN(Math.ceil((lastWeight + 5) / 5) * 5) });
         }
         if (maxW > lastWeight) return t('rec.max', { w: fmtN(maxW) }); // la última vez levantaste menos: seguimos con tu carga más alta
         return t('rec.keep', { w: fmtN(lastWeight) });
@@ -5484,13 +5484,13 @@
       // Se reduce el multiplicador base para evitar cargas exageradas en la primera sesión
       const beginnerFactor = 0.40; // ~40% del multiplicador original
       const adjustedMultiplier = (multiplier || 0.4) * beginnerFactor;
-      let initial = Math.round((userWeight || 70) * adjustedMultiplier * 2) / 2;
+      let initial = Math.max(5, Math.round((userWeight || 70) * adjustedMultiplier / 5) * 5); // v63: de a 5 kg
 
       // Piso mínimo seguro según tipo de ejercicio
       if (multiplier >= 0.6) {
         initial = Math.max(initial, 15); // compuestos / máquinas grandes
       } else if (multiplier >= 0.3) {
-        initial = Math.max(initial, 7.5); // aislamiento medio
+        initial = Math.max(initial, 10); // aislamiento medio
       } else {
         initial = Math.max(initial, 5);   // laterales, abducción, etc.
       }
@@ -8076,7 +8076,8 @@ ${timedSecs ? `
             weak_points: plan.wp.weak.map(k => tc(MUSCLE_LABEL[k])).join(', ') || t('coach.noWeak'),
             strong_points: plan.wp.strong.map(k => tc(MUSCLE_LABEL[k])).join(', '),
             weight_trend: (function(){ const tr = weightTrend(); return tr && !tr.insufficient ? tr.pctWeek + t('coach.perWeek') : t('coach.noTrend'); })(),
-            target_rate: tg.rate ? tg.rate.join(' → ') + t('coach.perWeek') : '' };
+            target_rate: tg.rate ? tg.rate.join(' → ') + t('coach.perWeek') : '',
+            soreness: window.hpSoreCoach ? window.hpSoreCoach() : '', weight_unit: window.hpU ? window.hpU.unit() : 'kg' };
         } catch (_) { return {}; }
       }
       function add(role, text, extra){
@@ -8865,6 +8866,10 @@ ${timedSecs ? `
       const authOpen = () => shown($('auth-modal'));
       // Orden = de abajo hacia arriba (lo último se cierra primero)
       const OV = {
+        // v63: ventanas a pantalla completa (ux.js), pueden apilarse
+        p1: { open: () => (window.uxDepth ? window.uxDepth() : 0) >= 1, close: () => { if (window.uxBack) window.uxBack(); } },
+        p2: { open: () => (window.uxDepth ? window.uxDepth() : 0) >= 2, close: () => { if (window.uxBack) window.uxBack(); } },
+        p3: { open: () => (window.uxDepth ? window.uxDepth() : 0) >= 3, close: () => { if (window.uxBack) window.uxBack(); } },
         register: { open: () => authOpen() && shown($('register-form')), close: () => showAuthTab('login') },
         forgot:   { open: () => authOpen() && shown($('forgot-form')),   close: () => showAuthTab('login') },
         reset:    { open: () => authOpen() && shown($('reset-form')) && !window._inRecovery, close: () => showAuthTab('login') },
@@ -9075,13 +9080,14 @@ ${timedSecs ? `
     labels(); renderRegCards(); sync();
   })();
   </script>
-  <script src="anim.js?v=3"></script>
+  <script src="anim.js?v=4"></script>
   <script src="pro.js?v=10"></script>
   <script src="cues.js?v=2"></script>
-  <script src="pro2.js?v=23"></script>
-  <script src="superset.js?v=8"></script>
+  <script src="pro2.js?v=24"></script>
+  <script src="superset.js?v=9"></script>
   <script src="features.js?v=5"></script>
   <script src="guide.js?v=5"></script>
-  <script src="ux.js?v=6"></script>
+  <script src="ux.js?v=7"></script>
+  <script src="v63.js?v=1"></script>
 </body>
 </html>

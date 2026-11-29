@@ -1,4 +1,5 @@
-/* Hipertrofia Pro · v56 — pantallas despejadas: cada sección, comida, extra y ejercicio es un botón que se abre al tocarlo
+/* Hipertrofia Pro · v63 — cada casilla abre una ventana a pantalla completa con zoom (atrás la cierra y marca cuál era).
+   v56 — pantallas despejadas: cada sección, comida, extra y ejercicio es un botón que se abre al tocarlo
    y cierra el anterior (acordeón exclusivo). Objetivos de la dieta siempre visibles arriba, en porcentajes y sin barras. */
 (function () {
   'use strict';
@@ -6,15 +7,15 @@
     es: { sum: 'Resumen del día', water: 'Agua', meals: 'Comidas del día', left: 'Te faltan {k} kcal', over: 'Pasaste {k} kcal', done: '{d}/{n} cumplidas',
       kcal: 'Kcal', p: 'Prot', c: 'Carb', f: 'Grasa', w: 'Agua', det: 'Tocá para ver gramos', hide: 'Tocá para ocultar', items: '{n} registrados', series: '{n} series',
       last: 'Último: {d} · {w} kg × {r}', lastBw: 'Último: {d} · {x}', wuBw: 'peso corporal: sin lastre, reps fáciles', wuB1: 'Sin lastre · 8-10 reps fáciles', wuB2: 'Sin lastre · 4-5 reps, rango completo', coach: 'Coach de voz', on: 'Activado', off: 'Desactivado', warm: 'Calentamiento', phases: '{n} fases', block: 'Bloque combinado',
-      goals: 'Objetivos del día', wuEx: 'Ejercicio:', wuWork: 'carga de trabajo {w} kg', wuFirst: 'Hacelas con el primer ejercicio del día', wuPct: '{p}% de tu carga', topT: 'Tus objetivos y categoría', next: 'Próxima: {m}', noHist: 'Sin registros guardados.', rest: 'Descanso', open: 'Abrir', close: 'Cerrar' },
+      goals: 'Objetivos del día', wuEx: 'Ejercicio:', wuWork: 'carga de trabajo {w}', wuFirst: 'Hacelas con el primer ejercicio del día', wuPct: '{p}% de tu carga', topT: 'Tus objetivos y categoría', next: 'Próxima: {m}', noHist: 'Sin registros guardados.', rest: 'Descanso', open: 'Abrir', close: 'Cerrar' },
     en: { sum: 'Day summary', water: 'Water', meals: "Day's meals", left: '{k} kcal to go', over: '{k} kcal over', done: '{d}/{n} done',
       kcal: 'Kcal', p: 'Prot', c: 'Carb', f: 'Fat', w: 'Water', det: 'Tap to see grams', hide: 'Tap to hide', items: '{n} logged', series: '{n} sets',
       last: 'Last: {d} · {w} kg × {r}', lastBw: 'Last: {d} · {x}', wuBw: 'bodyweight: no added weight, easy reps', wuB1: 'No added weight · 8-10 easy reps', wuB2: 'No added weight · 4-5 reps, full range', coach: 'Voice coach', on: 'On', off: 'Off', warm: 'Warm-up', phases: '{n} phases', block: 'Combined block',
-      goals: 'Daily goals', wuEx: 'Exercise:', wuWork: 'working load {w} kg', wuFirst: "Do them on the day's first exercise", wuPct: '{p}% of your load', topT: 'Your targets and category', next: 'Next: {m}', noHist: 'No saved records.', rest: 'Rest', open: 'Open', close: 'Close' },
+      goals: 'Daily goals', wuEx: 'Exercise:', wuWork: 'working load {w}', wuFirst: "Do them on the day's first exercise", wuPct: '{p}% of your load', topT: 'Your targets and category', next: 'Next: {m}', noHist: 'No saved records.', rest: 'Rest', open: 'Open', close: 'Close' },
     pt: { sum: 'Resumo do dia', water: 'Água', meals: 'Refeições do dia', left: 'Faltam {k} kcal', over: 'Passou {k} kcal', done: '{d}/{n} feitas',
       kcal: 'Kcal', p: 'Prot', c: 'Carb', f: 'Gord', w: 'Água', det: 'Toque para ver gramas', hide: 'Toque para ocultar', items: '{n} registrados', series: '{n} séries',
       last: 'Último: {d} · {w} kg × {r}', lastBw: 'Último: {d} · {x}', wuBw: 'peso corporal: sem carga extra, reps fáceis', wuB1: 'Sem carga extra · 8-10 reps fáceis', wuB2: 'Sem carga extra · 4-5 reps, amplitude completa', coach: 'Coach de voz', on: 'Ativado', off: 'Desativado', warm: 'Aquecimento', phases: '{n} fases', block: 'Bloco combinado',
-      goals: 'Metas do dia', wuEx: 'Exercício:', wuWork: 'carga de trabalho {w} kg', wuFirst: 'Faça no primeiro exercício do dia', wuPct: '{p}% da sua carga', topT: 'Suas metas e categoria', next: 'Próxima: {m}', noHist: 'Sem registros salvos.', rest: 'Descanso', open: 'Abrir', close: 'Fechar' }
+      goals: 'Metas do dia', wuEx: 'Exercício:', wuWork: 'carga de trabalho {w}', wuFirst: 'Faça no primeiro exercício do dia', wuPct: '{p}% da sua carga', topT: 'Suas metas e categoria', next: 'Próxima: {m}', noHist: 'Sem registros salvos.', rest: 'Descanso', open: 'Abrir', close: 'Fechar' }
   };
   const lang = () => (typeof LANG !== 'undefined' && LT[LANG]) ? LANG : 'es';
   const L = (k, o) => { let s = LT[lang()][k] || LT.es[k] || k; if (o) Object.keys(o).forEach(x => { s = s.split('{' + x + '}').join(o[x]); }); return s; };
@@ -139,12 +140,32 @@
   .wh-set{font-size:.8rem;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.06);white-space:nowrap}
   .wh-set em{font-style:normal;color:var(--text-muted);margin-right:4px}
   .wh-empty{color:var(--text-muted);text-align:center;padding:14px 0}
+  /* v63: ventanas a pantalla completa (zoom desde la tarjeta) */
+  html.ux-lock,html.ux-lock body{overflow:hidden!important}
+  .tab-content:has(.ux-pnl){animation:none!important}
+  .ux-pnl{position:fixed!important;inset:0!important;z-index:8500;margin:0!important;max-width:none!important;width:auto!important;border-radius:0!important;border:0!important;box-shadow:none!important;background:var(--bg,#0b0b0e)!important;overflow-y:auto!important;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:0 16px calc(28px + env(safe-area-inset-bottom))!important;display:block!important;opacity:1!important}
+  .ux-pnl .ux-pnl{z-index:8510}
+  .ux-pnl > .ux-h,details.ux-pnl > summary{position:sticky;top:0;z-index:20;margin:0 -16px 14px!important;width:calc(100% + 32px)!important;min-height:60px;padding:calc(8px + env(safe-area-inset-top)) 14px 8px!important;background:rgba(14,14,17,.97);border-bottom:1px solid rgba(255,255,255,.08);border-radius:0!important;box-sizing:border-box}
+  .ux-pnl > .ux-h .ux-cv,details.ux-pnl > summary .ux-cv{order:-2;width:40px;height:40px;font-size:0;transform:none!important;background:rgba(255,255,255,.08)!important;color:var(--text)!important}
+  .ux-pnl > .ux-h .ux-cv::before,details.ux-pnl > summary .ux-cv::before{content:'←';font-size:1.25rem;font-weight:700;line-height:1}
+  .ux-pnl > .ux-h .ux-i,details.ux-pnl > summary .ux-i{order:-1}
+  .ux-pnl > .ux-h .ux-tt b,details.ux-pnl > summary .ux-tt b{color:var(--text)!important;font-size:1.05rem}
+  .ux-pnl > .ux-b{padding:0 0 14px!important}
+  .ux-pnl.exercise-card,.ux-pnl.ss-block,.ux-pnl.meal{padding-bottom:calc(28px + env(safe-area-inset-bottom))!important}
+  .ux-ph{pointer-events:none;visibility:hidden}
+  .ux-last:not(.ux-pnl){border-color:rgba(255,107,26,.55)!important;box-shadow:0 0 0 1px rgba(255,107,26,.22)!important}
+  .ux-flash:not(.ux-pnl){animation:uxFlash 2s ease-out}
+  @keyframes uxFlash{0%,35%{box-shadow:0 0 0 3px rgba(255,107,26,.85),0 0 26px 4px rgba(255,107,26,.55);border-color:#ff6b1a}100%{box-shadow:0 0 0 1px rgba(255,107,26,.22)}}
+  @media (prefers-reduced-motion: reduce){.ux-flash:not(.ux-pnl){animation:none}}
   `;
   (function () { const st = document.createElement('style'); st.id = 'ux-css'; st.textContent = CSS; (document.head || document.documentElement).appendChild(st); })();
 
   // ---------- estado: qué está abierto en cada grupo (sobrevive a los re-render) ----------
-  let S = {}; try { S = JSON.parse(sessionStorage.getItem('hp_ux_open') || '{}') || {}; } catch (e) { S = {}; }
-  const save = () => { try { sessionStorage.setItem('hp_ux_open', JSON.stringify(S)); } catch (e) {} };
+  // v63: se guarda en localStorage (sobrevive si Android cierra la app en segundo plano); vence a las 4 h
+  let S = {}; try { const o = JSON.parse(localStorage.getItem('hp_ux_state') || 'null'); if (o && o.S && Date.now() - (o.at || 0) < 4 * 3600e3) S = o.S; else { S = JSON.parse(sessionStorage.getItem('hp_ux_open') || '{}') || {}; } } catch (e) { S = {}; }
+  let PS = (S && S._ps) || {}; // scroll de cada ventana abierta
+  const save = () => { try { S._ps = PS; localStorage.setItem('hp_ux_state', JSON.stringify({ at: Date.now(), S })); } catch (e) {} };
+  window.uxSaveState = save;
   window.uxIsOpen = (g, k) => S[g] === k;
   let busy = false; // mientras aplicamos cambios propios no reaccionamos al observer
 
@@ -169,6 +190,8 @@
     const want = S[g] === k;
     if (!item.classList.contains('ux-sec')) item.classList.add('ux-sec');
     if (extraCls && !item.classList.contains(extraCls)) item.classList.add(extraCls);
+    const last = S['@' + g] === k; if (item.classList.contains('ux-last') !== last) item.classList.toggle('ux-last', last);
+    if (item.classList.contains('ux-closing')) return; // cerrándose con animación: no tocar
     if (item.classList.contains('ux-open') !== want) item.classList.toggle('ux-open', want);
     if (item.classList.contains('ux-closed') === want) item.classList.toggle('ux-closed', !want);
   }
@@ -178,22 +201,126 @@
     const off = OFFSET(), vh = window.innerHeight;
     if (r.top < off || r.top > vh * 0.55) window.scrollTo({ top: Math.max(0, window.scrollY + r.top - off), behavior: 'smooth' });
   }
+  // ---------- v63: ventanas a pantalla completa con zoom ----------
+  const RM = () => { try { return matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
+  const isPanelItem = it => !!it && ((it.tagName === 'DETAILS' && it.classList.contains('ux-det')) || (it.classList.contains('ux-sec') && !!it.querySelector(':scope > .ux-h')));
+  const isOpenItem = it => it.tagName === 'DETAILS' ? it.open : it.classList.contains('ux-open');
+  const shown = el => !!el && el.isConnected && el.getClientRects().length > 0;
+  const pkey = it => (it.dataset.uxg || '') + '|' + (it.dataset.uxk || '');
+  function livePanels() { return $$('.ux-pnl').filter(p => !p.classList.contains('ux-closing') && shown(p)); }
+  function topPanel() { const l = livePanels(); let best = null, bd = -1; l.forEach(p => { let d = 0, a = p.parentElement; while (a) { if (a.classList && a.classList.contains('ux-pnl')) d++; a = a.parentElement; } if (d > bd || (d === bd && (p._uxT || 0) > (best._uxT || 0))) { best = p; bd = d; } }); return best; }
+  window.uxDepth = () => livePanels().length;
+  const ANIM = { duration: 280, easing: 'cubic-bezier(.2,.8,.2,1)' };
+  function clipFrom(r) { const vw = innerWidth, vh = innerHeight; return [`translateY(${Math.round(r.top)}px)`, `inset(0px ${Math.max(0, Math.round(vw - r.right))}px ${Math.max(0, Math.round(vh - r.height))}px ${Math.max(0, Math.round(r.left))}px round 16px)`]; }
+  function lockSync() { const on = livePanels().length > 0 || $$('.ux-pnl.ux-closing').length > 0; document.documentElement.classList.toggle('ux-lock', on); }
+  let navT = 0; function navSync() { clearTimeout(navT); navT = setTimeout(() => { try { if (window.hpNav && window.hpNav.reconcile) window.hpNav.reconcile(); } catch (e) {} }, 30); }
+  // convierte un ítem abierto en ventana (sin animación si es una restauración)
+  function toPanel(it, rect) {
+    if (it.classList.contains('ux-pnl')) return;
+    busy = true;
+    try {
+      if (!livePanels().length) it._uxScroll = window.scrollY; else { const tp = topPanel(); it._uxScroll = tp ? null : window.scrollY; }
+      let ph = it.previousElementSibling; if (!ph || !ph.classList.contains('ux-ph')) { ph = document.createElement('div'); ph.className = 'ux-ph'; it.parentNode.insertBefore(ph, it); }
+      const cs = getComputedStyle(it); const h = rect ? rect.height : (it._uxH || 62);
+      ph.style.height = h + 'px'; ph.style.marginBottom = cs.marginBottom === '0px' ? '10px' : cs.marginBottom; it._uxH = h;
+      it._uxT = Date.now(); it.classList.add('ux-pnl'); it.setAttribute('role', 'dialog'); it.setAttribute('aria-modal', 'true');
+      const sc = PS[pkey(it)]; it.scrollTop = sc || 0;
+    } finally { busy = false; }
+    lockSync();
+    if (rect && !RM() && it.animate) { const [tf, cp] = clipFrom(rect); try { it.animate([{ transform: tf, clipPath: cp, opacity: .85 }, { transform: 'translateY(0px)', clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1 }], ANIM); } catch (e) {} }
+    navSync();
+  }
+  function fromPanel(it, done) {
+    const ph = it.previousElementSibling && it.previousElementSibling.classList.contains('ux-ph') ? it.previousElementSibling : null;
+    const finish = () => {
+      busy = true;
+      try {
+        it.classList.remove('ux-pnl', 'ux-closing'); it.removeAttribute('role'); it.removeAttribute('aria-modal');
+        if (ph) ph.remove();
+        if (done) done();
+      } finally { busy = false; }
+      lockSync();
+      if (it._uxScroll != null && !livePanels().length) window.scrollTo(0, it._uxScroll);
+      flash(it); navSync(); kick();
+    };
+    if (!it.classList.contains('ux-pnl')) { if (done) done(); return; }
+    it.classList.add('ux-closing');
+    if (!RM() && it.animate && ph && shown(it)) {
+      if (it._uxScroll != null && livePanels().length === 0) { document.documentElement.classList.remove('ux-lock'); window.scrollTo(0, it._uxScroll); document.documentElement.classList.add('ux-lock'); }
+      const r = ph.getBoundingClientRect(); const [tf, cp] = clipFrom(r);
+      try { it.scrollTop = 0; const a = it.animate([{ transform: 'translateY(0px)', clipPath: 'inset(0px 0px 0px 0px round 0px)', opacity: 1 }, { transform: tf, clipPath: cp, opacity: .85 }], ANIM); a.onfinish = finish; a.oncancel = finish; return; } catch (e) {}
+    }
+    finish();
+  }
+  function flash(it) {
+    if (!it || !it.isConnected) return; const g = it.dataset.uxg; if (!g) return;
+    S['@' + g] = it.dataset.uxk; save();
+    $$(`[data-uxg="${g}"].ux-last`).forEach(o => { if (o !== it) o.classList.remove('ux-last'); });
+    it.classList.add('ux-last'); it.classList.remove('ux-flash'); void it.offsetWidth; it.classList.add('ux-flash');
+    clearTimeout(it._uxFl); it._uxFl = setTimeout(() => it.classList.remove('ux-flash'), 2100);
+    ensureVis(it);
+  }
+  // la tarjeta resaltada tiene que verse: si quedó debajo del descanso o de la barra, se desliza a la vista
+  function ensureVis(it) {
+    try {
+      if (livePanels().length || !shown(it)) return;
+      const r = it.getBoundingClientRect(), vh = window.innerHeight;
+      const tb = document.getElementById('timer-bubble'); const tbv = tb && getComputedStyle(tb).display !== 'none' ? tb.getBoundingClientRect() : null;
+      const bn = document.querySelector('.bnav, #bnav, nav.bottom-nav'); const bnh = bn && getComputedStyle(bn).display !== 'none' ? bn.getBoundingClientRect().height : 70;
+      const bottom = Math.min(vh - bnh, tbv && tbv.height ? tbv.top : vh) - 8;
+      if (r.top >= 56 && Math.min(r.bottom, r.top + 90) <= bottom) return;
+      const tgt = Math.max(0, window.scrollY + r.top - Math.max(64, Math.min(vh * 0.3, bottom - 100)));
+      window.scrollTo({ top: tgt, behavior: RM() ? 'auto' : 'smooth' });
+    } catch (e) {}
+  }
+  // cierra otras ventanas que no contienen a «it» (una sola cadena de ventanas abierta)
+  function closeOthers(it) { livePanels().forEach(p => { if (p !== it && !p.contains(it)) setOpen(p, false, { quiet: true }); }); }
   function setOpen(item, open, opts) {
     const g = item.dataset.uxg, k = item.dataset.uxk; if (!g) return;
-    busy = true;
+    opts = opts || {};
     if (g === 'ex' && window.hpTechStop) { try { window.hpTechStop(); } catch (e) {} } // al cambiar de ejercicio se corta la técnica; abrir nunca la reproduce
+    const panel = isPanelItem(item);
     if (open) {
-      $$(`[data-uxg="${g}"].ux-open`).forEach(o => { if (o !== item) { o.classList.remove('ux-open'); o.classList.add('ux-closed'); const hh = o.querySelector(':scope > .ux-h'); if (hh) hh.setAttribute('aria-expanded', 'false'); } });
-      $$(`details[data-uxg="${g}"][open]`).forEach(o => { if (o !== item) o.open = false; });
-      S[g] = k; item.classList.add('ux-open'); item.classList.remove('ux-closed');
+      const rect = panel && shown(item) ? item.getBoundingClientRect() : null;
+      // otro abierto del mismo grupo: primero vuelve con zoom y después se abre este
+      const prev = panel ? $$(`[data-uxg="${g}"]`).find(o => o !== item && o.classList.contains('ux-pnl') && !o.classList.contains('ux-closing')) : null;
+      if (prev && !opts.now) { setOpen(prev, false, { quiet: true }); setTimeout(() => { flash(item); setTimeout(() => setOpen(item, true, Object.assign({}, opts, { now: true })), RM() ? 0 : 420); }, RM() ? 0 : 300); return; }
+      busy = true;
+      $$(`[data-uxg="${g}"].ux-open`).forEach(o => { if (o !== item && !o.classList.contains('ux-pnl')) { o.classList.remove('ux-open'); o.classList.add('ux-closed'); const hh = o.querySelector(':scope > .ux-h'); if (hh) hh.setAttribute('aria-expanded', 'false'); } });
+      $$(`details[data-uxg="${g}"][open]`).forEach(o => { if (o !== item && !o.classList.contains('ux-pnl')) o.open = false; });
+      S[g] = k; S['#' + g] = Date.now();
+      if (item.tagName === 'DETAILS') item.open = true; else { item.classList.add('ux-open'); item.classList.remove('ux-closed'); }
+      const hh = item.querySelector(':scope > .ux-h'); if (hh) hh.setAttribute('aria-expanded', 'true');
+      save(); busy = false;
+      if (panel) { closeOthers(item); toPanel(item, rect); }
+      if (k === 'top' && g === 'wtop') setTimeout(centerCat, 30);
+      if (!panel && !opts.noScroll) requestAnimationFrame(() => requestAnimationFrame(() => keepVisible(item)));
     } else {
-      if (S[g] === k) delete S[g]; item.classList.remove('ux-open'); item.classList.add('ux-closed');
+      if (S[g] === k) delete S[g]; save();
+      // las ventanas de adentro se cierran junto con esta
+      $$('[data-uxg]', item).forEach(c => { if (c.dataset.uxg && S[c.dataset.uxg] === c.dataset.uxk) { delete S[c.dataset.uxg]; } if (c.classList.contains('ux-pnl')) { c.classList.remove('ux-pnl'); const p2 = c.previousElementSibling; if (p2 && p2.classList.contains('ux-ph')) p2.remove(); } if (c.tagName === 'DETAILS' && c.classList.contains('ux-det')) c.open = false; else if (c.classList.contains('ux-open')) { c.classList.remove('ux-open'); c.classList.add('ux-closed'); } });
+      save();
+      const shut = () => { if (item.tagName === 'DETAILS') item.open = false; else { item.classList.remove('ux-open'); item.classList.add('ux-closed'); } const hh = item.querySelector(':scope > .ux-h'); if (hh) hh.setAttribute('aria-expanded', 'false'); };
+      if (panel && item.classList.contains('ux-pnl')) fromPanel(item, shut); else { busy = true; shut(); busy = false; if (panel && !opts.quiet) flash(item); }
     }
-    const hh = item.querySelector(':scope > .ux-h'); if (hh) hh.setAttribute('aria-expanded', String(open));
-    save(); busy = false;
-    if (open && k === 'top' && g === 'wtop') setTimeout(centerCat, 30);
-    if (open && !(opts && opts.noScroll)) requestAnimationFrame(() => requestAnimationFrame(() => keepVisible(item)));
   }
+  // atrás (botón ← o atrás de Android): cierra la ventana de más arriba
+  window.uxBack = function () { const tp = topPanel(); if (!tp) return false; setOpen(tp, false); return true; };
+  window.uxOpenItem = (it, o) => setOpen(it, true, o);
+  // después de cada pasada: los ítems abiertos se muestran como ventana (restauración sin animación)
+  function syncPanels() {
+    $$('[data-uxg]').forEach(it => {
+      if (!isPanelItem(it)) return;
+      const op = isOpenItem(it);
+      if (op && !it.classList.contains('ux-pnl') && shown(it)) toPanel(it, null);
+      else if (!op && it.classList.contains('ux-pnl') && !it.classList.contains('ux-closing')) { busy = true; it.classList.remove('ux-pnl'); const ph = it.previousElementSibling; if (ph && ph.classList.contains('ux-ph')) ph.remove(); busy = false; navSync(); }
+    });
+    $$('.ux-ph').forEach(ph => { const n = ph.nextElementSibling; if (!n || !n.classList.contains('ux-pnl')) { busy = true; ph.remove(); busy = false; } });
+    // varias cadenas abiertas (estado viejo): queda la última que abriste
+    const l = livePanels(); if (l.length > 1) { const roots = l.filter(p => !l.some(q => q !== p && q.contains(p))); if (roots.length > 1) { roots.sort((a, b) => (S['#' + b.dataset.uxg] || 0) - (S['#' + a.dataset.uxg] || 0)); roots.slice(1).forEach(p => setOpen(p, false, { quiet: true })); } }
+    lockSync();
+  }
+  document.addEventListener('scroll', e => { const p = e.target; if (p && p.classList && p.classList.contains('ux-pnl') && !p.classList.contains('ux-closing')) { PS[pkey(p)] = Math.round(p.scrollTop); clearTimeout(save._t); save._t = setTimeout(save, 400); } }, true);
   window.uxReveal = function (el) { // abre las secciones que contienen a el (para avisos que llevan a un campo)
     let p = el && el.parentElement; const chain = [];
     while (p && p !== document.body) { if (p.dataset && p.dataset.uxg && !p.classList.contains('ux-open')) chain.unshift(p); p = p.parentElement; }
@@ -201,6 +328,8 @@
   };
 
   document.addEventListener('click', e => {
+    const sm = e.target.closest('summary'); const dd = sm && sm.parentElement;
+    if (dd && dd.tagName === 'DETAILS' && dd.classList.contains('ux-det') && dd.dataset.uxg && sm === dd.querySelector(':scope > summary')) { e.preventDefault(); setOpen(dd, !(dd.open && dd.classList.contains('ux-pnl'))); return; }
     const h = e.target.closest('.ux-h');
     if (h && h.parentElement && h.parentElement.dataset.uxg) { e.preventDefault(); const it = h.parentElement; setOpen(it, !it.classList.contains('ux-open')); return; }
     const x = e.target.closest('li.ux-x');
@@ -213,7 +342,7 @@
   document.addEventListener('toggle', e => {
     const d = e.target; if (!d || d.tagName !== 'DETAILS' || !d.open || !d.parentElement) return;
     Array.from(d.parentElement.children).forEach(s => { if (s !== d && s.tagName === 'DETAILS' && s.open && !s.hasAttribute('data-ux-multi')) s.open = false; });
-    if (d.dataset.uxg) { const g = d.dataset.uxg; $$(`[data-uxg="${g}"]`).forEach(o => { if (o !== d) { if (o.tagName === 'DETAILS') o.open = false; else if (o.classList.contains('ux-open')) setOpen(o, false); } }); }
+    if (d.dataset.uxg) { const g = d.dataset.uxg; $$(`[data-uxg="${g}"]`).forEach(o => { if (o !== d && !o.classList.contains('ux-pnl')) { if (o.tagName === 'DETAILS') o.open = false; else if (o.classList.contains('ux-open')) setOpen(o, false); } }); }
   }, true);
 
   // ---------- Dieta ----------
@@ -318,7 +447,7 @@
       prog.remove();
       // orden: Resumen, Agua, Comidas, Registrar, Extras, Alarmas, Cómo
       ['sum', 'water', 'meals', 'log', 'extras', 'fold0', 'fold1'].map(k => $(`:scope > [data-uxk="${k}"]`, box)).filter(Boolean).forEach(s => box.appendChild(s));
-      $$(':scope > :not(.ux-sec)', box).forEach(x => box.appendChild(x));
+      $$(':scope > :not(.ux-sec):not(.ux-ph)', box).forEach(x => box.appendChild(x));
     }
     // comidas: cada una es un botón
     $$('.meal', box).forEach(m => {
@@ -350,6 +479,7 @@
     if (c.id === 'diet-py') { const b = c.querySelector('.py-tot b'); return { meta: b ? txt(b) : '' }; }
     if (c.id === 'voice-card') { const b = c.querySelector('#voice-set-tg'); const on = b && !/🔇/.test(txt(b)); return { title: '🎙️ ' + L('coach'), badge: on ? L('on') : L('off'), bcls: on ? 'ok' : '' }; }
     if (c.id === 'fuel-card') { const n = c.querySelector('#fuel-note'); return { title: '🍌 ' + txt(c.querySelector('.fuel-head b, .fuel-head strong, .fuel-head h3') || c.querySelector('.fuel-head')).split(/(?<=entreno|workout|treino)/i)[0], meta: n ? txt(n).split(/[.!]/)[0] : '' }; }
+    if (c.id === 'sore-card' && window.hpSoreMeta) return window.hpSoreMeta();
     if (c.id === 'ready-card') { const r = c.querySelector('.rd-res'); const m = r ? /^([^:.]+)/.exec(txt(r)) : null; return { meta: m ? m[1] : '' }; }
     if (c.id === 'warmup-section') { const n = c.querySelectorAll('.warmup-phase-card').length; return { title: '⚡ ' + txt(c.querySelector('.warmup-header-title')), meta: n ? L('phases', { n }) : '' }; }
     if (c.classList.contains('plan-card') && c.querySelector('#plan-controls')) { const ch = c.querySelector('.chips .on, .chips .active, .chips [aria-pressed="true"]'); const ps = c.querySelector('#phase-select'); const cy = typeof window.hpCycleMeta === 'function' ? window.hpCycleMeta() : ''; return { meta: cy || [ch ? txt(ch) : '', ps && ps.selectedOptions[0] ? txt(ps.selectedOptions[0]) : ''].filter(Boolean).join(' · ') }; }
@@ -359,7 +489,8 @@
   function foldCard(c, g, k, o) {
     o = o || {};
     if (c.tagName === 'DETAILS') { // tarjetas que ya eran <details>: solo participan del grupo exclusivo
-      if (c.dataset.uxg !== g) { c.dataset.uxg = g; c.dataset.uxk = k; c.classList.add('ux-det'); }
+      if (c.dataset.uxg !== g) { c.dataset.uxg = g; c.dataset.uxk = k; c.classList.add('ux-det'); if (S[g] === k && !c.open) c.open = true; }
+      const lastD = S['@' + g] === k; if (c.classList.contains('ux-last') !== lastD) c.classList.toggle('ux-last', lastD);
       const sm = c.querySelector(':scope > summary');
       if (sm && !sm.querySelector('.ux-tt')) { const tt = txt(sm); const m = ICRX.exec(tt); sm.innerHTML = head(m ? m[1] : ICON[g] || '•', esc(m ? m[2] : tt), esc(o.meta || ''), ''); }
       return;
@@ -386,7 +517,7 @@
   function exMeta(c) {
     const mt = txt(c.querySelector('.exercise-meta')); const parts = [];
     const m = /(\d+)\s*\S*\s*x\s*([\d\-–]+)/i.exec(mt); if (m) parts.push(`${m[1]}×${m[2]}`);
-    const rir = /RIR\s*[\d\-–]+/.exec(mt); const ap = /@\s*([\d.,]+\s*kg)/i.exec(txt(c.querySelector('.ap-box'))); const rb = txt(c.querySelector('.rec-box strong')); const kg = ap ? [0, ap[1]] : /^([\d.,]+\s*kg)/.exec(rb);
+    const rir = /RIR\s*[\d\-–]+/.exec(mt); const ap = /@\s*([\d.,]+\s*(?:kg|lb))/i.exec(txt(c.querySelector('.ap-box'))); const rb = txt(c.querySelector('.rec-box strong')); const kg = ap ? [0, ap[1]] : /^([\d.,]+\s*(?:kg|lb))/.exec(rb);
     if (c.dataset && c.dataset.bwl) parts.push('🎯 ' + c.dataset.bwl); else if (kg) parts.push('🎯 ' + kg[1]); if (rir) parts.push(rir[0]);
     return parts.join(' · ');
   }
@@ -407,25 +538,27 @@
   function centerCat() { const tr = $('#cat-track'); if (!tr) return; const on = tr.querySelector('[aria-selected="true"], .on, .active'); if (on) tr.scrollLeft = on.offsetLeft - (tr.clientWidth - on.offsetWidth) / 2; }
   // Calentamiento fase 03: sobre qué ejercicio y con cuántos kilos (40% / 60% de la carga de trabajo del primer ejercicio)
   const NK = v => Number.isInteger(v) ? N(v) : N(v, 1);
-  const r25 = v => Math.max(2.5, Math.round(v / 2.5) * 2.5);
+  const r25 = v => Math.max(5, Math.round(v / 5) * 5); // v63: de a 5 kg
+  const UF = kg => window.hpU ? window.hpU.fmt(kg) : NK(kg) + ' kg';
+  const UIN = kg => window.hpU ? window.hpU.inStr(kg) : String(kg);
   const kgNum = s => { const m = /([\d]+(?:[.,]\d+)?)\s*kg/i.exec(s || ''); return m ? parseFloat(m[1].replace(',', '.')) : 0; };
   function warmup() {
     const r1 = $('#warmup-row-1'); if (!r1) return; const card = r1.closest('.warmup-phase-card'); if (!card) return;
     const c0 = $('#exercises-container .exercise-card[id$="_0"][id^="card_"]') || $('#exercises-container .exercise-card[id^="card_"]');
     const nm = c0 ? exName(c0) : '';
     const bw = !!(c0 && c0.dataset.bw);
-    let w = 0; if (c0 && !bw) { const ap = c0.querySelector('.ap-box'); const at = ap ? /@\s*([\d.,]+\s*kg)/i.exec(txt(ap)) : null; w = at ? kgNum(at[1]) : kgNum(txt(c0.querySelector('.rec-box strong'))); }
+    let w = 0; if (c0 && !bw) { const mm = /^card_(.+)_(\d+)$/.exec(c0.id); w = mm ? baseKg(mm[1], mm[2]) : 0; if (!w) { const ap = c0.querySelector('.ap-box'); const at = ap ? /@\s*([\d.,]+\s*kg)/i.exec(txt(ap)) : null; w = at ? kgNum(at[1]) : kgNum(txt(c0.querySelector('.rec-box strong'))); } }
     let info = $('#ux-wu-ex', card);
     if (!info) { info = document.createElement('div'); info.id = 'ux-wu-ex'; info.className = 'ux-wu-ex'; const tw = card.querySelector('.sets-table-wrapper'); card.insertBefore(info, tw); }
-    const html = nm ? `<span class="ux-wu-l">🏋️ ${esc(L('wuEx'))}</span><b>${esc(nm)}</b>${bw ? `<small>${esc(L('wuBw'))}</small>` : w ? `<small>${esc(L('wuWork', { w: NK(w) }))}</small>` : ''}` : `<small>${esc(L('wuFirst'))}</small>`;
+    const html = nm ? `<span class="ux-wu-l">🏋️ ${esc(L('wuEx'))}</span><b>${esc(nm)}</b>${bw ? `<small>${esc(L('wuBw'))}</small>` : w ? `<small>${esc(L('wuWork', { w: UF(w) }))}</small>` : ''}` : `<small>${esc(L('wuFirst'))}</small>`;
     if (info._html !== html) { info.innerHTML = html; info._html = html; }
     [[1, 0.4], [2, 0.6]].forEach(([i, f]) => {
       const row = $('#warmup-row-' + i); if (!row) return; const td = row.cells[0], inp = $('#wu-w-' + i); const kg = w ? r25(w * f) : 0;
-      const lab = `<span class="ux-wu-s">S${i}</span><span class="ux-wu-p">${bw ? esc(L(i === 1 ? 'wuB1' : 'wuB2')) : kg ? '~' + NK(kg) + ' kg' : esc(L('wuPct', { p: Math.round(f * 100) }))}</span>`;
+      const lab = `<span class="ux-wu-s">S${i}</span><span class="ux-wu-p">${bw ? esc(L(i === 1 ? 'wuB1' : 'wuB2')) : kg ? '~' + esc(UF(kg)) : esc(L('wuPct', { p: Math.round(f * 100) }))}</span>`;
       if (td && td._html !== lab) { td.innerHTML = lab; td._html = lab; }
       if (inp) {
-        const ph = bw ? '0' : kg ? String(kg) : 'kg'; if (inp.placeholder !== ph) inp.placeholder = ph;
-        if (kg && (inp.value === '' || inp.dataset.uxAuto === '1') && inp.value !== String(kg)) { inp.value = String(kg); inp.dataset.uxAuto = '1'; }
+        const ph = bw ? '0' : kg ? UIN(kg) : (window.hpU ? window.hpU.lab() : 'kg'); if (inp.placeholder !== ph) inp.placeholder = ph;
+        if (kg && (inp.value === '' || inp.dataset.uxAuto === '1') && inp.value !== UIN(kg)) { inp.value = UIN(kg); inp.dataset.uxAuto = '1'; }
         else if (!kg && inp.dataset.uxAuto === '1' && inp.value !== '') { inp.value = ''; inp.dataset.uxAuto = ''; } // peso corporal: sin kilos automáticos
         if (!inp._uxL) { inp._uxL = 1; inp.addEventListener('input', () => { inp.dataset.uxAuto = ''; }); }
       }
@@ -451,12 +584,13 @@
         const hb = it.querySelector('.ss-head > b'); const tt = txt(hb).replace(/^🔗\s*/u, '');
         html = head('🔗', esc(tt || L('block')), esc(cards.map(c => exName(c)).join(' + ')), all ? '✓' : `${d}/${n}`, all ? 'ok' : d ? 'mid' : '');
       } else {
-        html = head(`<em class="ux-num">${i + 1}</em>`, esc(exName(it)), esc(exMeta(it)), all ? '✓' : `${d}/${n}`, all ? 'ok' : d ? 'mid' : '');
+        const sk = it.classList.contains('sore-skip');
+        html = head(`<em class="ux-num">${i + 1}</em>`, esc(exName(it)), esc(exMeta(it)), sk ? '🩹' : all ? '✓' : `${d}/${n}`, sk ? 'rest' : all ? 'ok' : d ? 'mid' : '');
       }
       setHead(it, html);
       // al completar el ejercicio abierto pasamos solos al siguiente sin terminar (sin reproducir nada)
       if (prevDone[key] === false && all && it.classList.contains('ux-open')) {
-        const nx = items.slice(i + 1).find(o => !o.querySelector('.ux-bd.ok'));
+        const nx = items.slice(i + 1).find(o => !o.querySelector(':scope > .ux-h .ux-bd.ok') && !o.classList.contains('sore-skip'));
         if (nx) setTimeout(() => { if (it.classList.contains('ux-open')) setOpen(nx, true); }, 900);
       }
       prevDone[key] = all;
@@ -469,6 +603,7 @@
   // W_max (carga pico) = máx(tu carga más alta registrada en el historial, la sugerida por la progresión).
   function baseKg(dk, j) {
     let b = 0; const tg = window._apTargets && window._apTargets[dk + '_' + j]; if (tg && !tg.first && +tg.w > 0) b = +tg.w;
+    if (tg && tg.sore && b > 0) return b; // v63: sesión ajustada por dolor (carga ya rebajada a propósito)
     let nm = tg && tg.name;
     if (!nm) { try { nm = getProgramForUser(getUsersDB()[currentUser] || {})[dk].exercises[+j].name; } catch (e) {} }
     if (nm && window.hpMaxKg) b = Math.max(b, window.hpMaxKg(nm) || 0);
@@ -478,10 +613,10 @@
   // Rampa ascendente: la serie 1 más liviana y la última serie activa llega a la carga pico (W_max)
   const RAMP = { 1: [1], 2: [0.85, 1], 3: [0.8, 0.9, 1], 4: [0.75, 0.85, 0.925, 1], 5: [0.7, 0.8, 0.875, 0.95, 1] };
   function rampW(i, n, W) { // i = 0..n-1
-    if (!(W > 0)) return 0; if (i >= n - 1) return W;
+    if (!(W > 0)) return 0; const top = Math.max(5, Math.ceil(W / 5 - 1e-9) * 5); // v63: de a 5 kg; la serie pico nunca queda por debajo de tu máximo
+    if (i >= n - 1) return top;
     const f = RAMP[n] ? RAMP[n][i] : 0.7 + 0.3 * i / (n - 1);
-    const v = f * W; let r = W >= 10 ? Math.round(v / 2.5) * 2.5 : Math.round(v);
-    if (W >= 2.5) r = Math.max(r, Math.min(2.5, W)); return Math.min(W, Math.max(r, 0));
+    const r = Math.max(5, Math.round(f * W / 5) * 5); return Math.min(top, r);
   }
   // Peso de cada serie sin hacer = máx(rampa hacia W_max, el más alto de las series anteriores de hoy).
   // W_max = máx(tu carga más alta registrada, la sugerida). Una serie más liviana nunca baja las siguientes.
@@ -496,10 +631,10 @@
     const n = items.filter(x => !x.skip).length || items.length; let k = 0, hi = 0;
     items.forEach(x => {
       const idx = x.skip ? n - 1 : k++; // series apagadas por «¿Cómo llegás hoy?» quedan en W_max
-      const v = parseFloat(String(x.w.value).replace(',', '.'));
+      const v0 = parseFloat(String(x.w.value).replace(',', '.')); const v = window.hpU && v0 > 0 ? window.hpU.toKg(v0) : v0; // v63: el campo está en la unidad elegida
       if (x.done || x.w.dataset.uxMan === '1') { if (v > 0 && v < 1000) hi = Math.max(hi, v); return; }
       const tgt = Math.max(rampW(Math.min(idx, n - 1), n, W), hi);
-      const want = tgt > 0 ? fmtKg(tgt) : '';
+      const want = tgt > 0 ? (window.hpU ? window.hpU.inStr(tgt) : fmtKg(tgt)) : '';
       if (want && x.w.value !== want) { x.w.value = want; x.w.dataset.uxAuto = '1'; }
       else if (!want && x.w.dataset.uxAuto === '1' && x.w.value !== '') { x.w.value = ''; x.w.dataset.uxAuto = ''; }
     });
@@ -539,6 +674,7 @@
       else if (id) generic(id);
     } catch (e) { console.warn('ux', e); }
     busy = false;
+    try { syncPanels(); } catch (e) { console.warn('ux panels', e); }
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(apply); };
   window.uxApply = kick;

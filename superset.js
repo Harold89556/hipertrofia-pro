@@ -4,7 +4,8 @@
   const rt = r => (window._hpVJ ? window._hpVJ.repTxt(r, L()) : String(r));
   const L = () => (typeof LANG !== 'undefined' && ({ es: 1, en: 1, pt: 1 })[LANG] ? LANG : 'es');
   // v60: en peso corporal la voz dice «con peso corporal» (y el lastre si hay)
-  const KW = (w, l) => { if (w && typeof w === 'object') { const k = +w.w > 0 ? num(w.w) : ''; return ({ es: k ? `con peso corporal más ${k} kilos` : 'con peso corporal', en: k ? `with bodyweight plus ${k} kilos` : 'with bodyweight', pt: k ? `com peso corporal mais ${k} quilos` : 'com peso corporal' })[l]; } return w ? ({ es: `con ${num(w)} kilos`, en: `with ${num(w)} kilos`, pt: `com ${num(w)} quilos` })[l] : ''; };
+  const KW = (w, l) => { if (w && typeof w === 'object') { const k = +w.w > 0 ? VW(w.w, l) : ''; return ({ es: k ? `con peso corporal más ${k}` : 'con peso corporal', en: k ? `with bodyweight plus ${k}` : 'with bodyweight', pt: k ? `com peso corporal mais ${k}` : 'com peso corporal' })[l]; } return w ? ({ es: `con ${VW(w, l)}`, en: `with ${VW(w, l)}`, pt: `com ${VW(w, l)}` })[l] : ''; };
+  function VW(w, l) { return window.hpU ? window.hpU.say(w, l) : num(w) + (l === 'pt' ? ' quilos' : ' kilos'); } // v63: kilos o libras
   const TX = {
     es: { badge: 'Sin descanso entre ejercicios', flow: (a, s) => `${a} sin pausa · descanso ${s} al terminar cada ronda`, round: (r, n) => `Ronda ${r} de ${n}`, more: 'Técnica, notas y cambiar ejercicio',
       noRest: (ex, r, w) => VJ()(`¡Sin descanso! Ahora ${ex}`, r ? `${rt(r)} repeticiones` : '', KW(w, 'es')),
@@ -44,7 +45,7 @@
     const tg = window._apTargets && window._apTargets[dk + '_' + j];
     const w = document.getElementById(`w_${dk}_${j}_${s}`), r = document.getElementById(`r_${dk}_${j}_${s}`);
     let reps = tg && !tg.first ? tg.reps : (r && r.value) || (tg && tg.lo) || (String(ex.target || '').match(/\d+(?:-\d+)?/) || [''])[0];
-    let kg = (w && parseFloat(w.value) > 0) ? parseFloat(w.value) : (tg && !tg.first ? tg.w : 0); // primero el peso que vas a usar
+    let kg = (w && parseFloat(w.value) > 0) ? (window.hpU ? window.hpU.toKg(parseFloat(w.value)) : parseFloat(w.value)) : (tg && !tg.first ? tg.w : 0); // primero el peso que vas a usar
     if (window.hpBW && window.hpBW(ex.name)) kg = { bw: 1, w: kg || 0 };
     return { reps: String(reps || ''), kg };
   }

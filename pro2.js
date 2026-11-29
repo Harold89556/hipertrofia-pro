@@ -53,7 +53,7 @@
     const last = H.map(h => String(h.date).slice(0, 10)).sort().pop(); const S = H.filter(h => String(h.date).slice(0, 10) === last);
     const w = Math.max(...S.map(s => +s.weight)), top = S.filter(s => +s.weight === w), minR = Math.min(...top.map(s => +s.reps)), maxR = Math.max(...top.map(s => +s.reps));
     const rir = rirLog()[last + '|' + ex.name];
-    const step = /mancuerna|dumbbell|polea|cable|máquina|maquina|lateral|curl|extensi/i.test(ex.name) ? 1 : 2.5;
+    const step = 5; // v63: las cargas suben y bajan de a 5 kg
     let nw = w, nr, why;
     if (minR >= hi || (rir != null && rir >= 3 && minR >= lo)) { nw = r25(w * (rir >= 3 ? 1.05 : 1.025), step); if (nw <= w) nw = w + step; nr = lo; why = rir >= 3 ? `te sobraron ${rir} reps (RIR ${rir}): subí la carga` : `llegaste a ${hi} reps en todas las series: subí la carga`; }
     else if (minR < lo && rir === 0) { nw = r25(w * 0.95, step); nr = lo; why = 'llegaste al fallo por debajo del rango: bajá un poco la carga'; }
@@ -62,7 +62,10 @@
     // nunca por debajo de la carga más alta que registraste: se mantiene hasta que levantes más
     const mx = mx0;
     if (mx > nw) { nw = mx; why = ({ es: `tu carga más alta registrada es ${mx} kg: mantenela hasta superarla`, en: `your heaviest logged load is ${mx} kg: keep it until you beat it`, pt: `sua carga mais alta registrada é ${mx} kg: mantenha até superá-la` })[(typeof LANG !== 'undefined' && (LANG === 'en' || LANG === 'pt')) ? LANG : 'es']; }
-    return { w: nw, maxW: mx, reps: nr, lo, hi, why, last, prevW: w };
+    // v63: dolor leve hoy / día de bombeo → carga ~12-15 % más baja (a propósito, por debajo de tu máximo), RIR 2-3
+    let sore = false;
+    if (ex.soreF && ex.soreF < 1 && nw > 0) { let r = Math.round(nw * ex.soreF / 5) * 5; if (r >= nw) r = nw - 5; nw = Math.max(5, r); sore = true; why = (window.hpT63 ? window.hpT63(ex.soreAdj === 'pump' ? 'pumpChip' : 'soreWhy') : 'ajustado por dolor') + (why ? ' · ' + why : ''); }
+    return { w: nw, maxW: mx, reps: nr, lo, hi, why, last, prevW: w, sore };
   }
   const INJ = {
     hombro: ['🦾 Hombro', /press (militar|de hombro|arnold)|overhead|elevaciones? laterales|fondos|dips|press (de )?banca|press inclinado|remo al ment[oó]n|upright|tras nuca/i, 'Rotaciones externas con banda 2×15, wall slides 2×10, movilidad torácica en banco.'],
@@ -107,18 +110,19 @@
   const num = (n, l) => String(n).replace('.', l === 'en' ? '.' : ',');
   // Frases con datos variables: partes separadas por U+2063 (cada parte tiene su propio audio pregrabado)
   const VSEP = '\u2063', J = (...a) => a.filter(Boolean).join(VSEP);
+  const VW = (w, l) => window.hpU ? window.hpU.say(w, l) : num(w, l) + (l === 'pt' ? ' quilos' : ' kilos'); // v63: kilos o libras
   const repTxt = (r, l) => String(r).trim().replace(/^(\d+)\s*(?:-|a|to)\s*(\d+)$/, (m, a, b) => `${a} ${l === 'en' ? 'to' : 'a'} ${b}`);
   window._hpVJ = { J, repTxt, num, VSEP };
   const PH = {
     es: { on: 'Coach de voz activado. ¡Vamos con todo!', test: 'Hola, soy tu coach de voz. ¡Vamos a entrenar juntos!', ten: 'Diez segundos', cd: 'Tres, dos, uno', go: '¡A trabajar!', done: 'Serie completada. ¡Muy bien!', exDone: '¡Ejercicio terminado! Excelente trabajo.',
       rest: s => `Descanso de ${s >= 60 && s % 30 === 0 ? (s / 60).toLocaleString('es') + (s === 60 ? ' minuto' : ' minutos') : s + ' segundos'}`,
-      next: (ex, r, w, bw) => J(`Siguiente serie de ${ex}`, `${repTxt(r, 'es')} repeticiones`, bw ? (w ? `con peso corporal más ${num(w, 'es')} kilos` : 'con peso corporal') : w ? `con ${num(w, 'es')} kilos` : '', '¡Vamos!'), nextEx: ex => `Ahora sigue ${ex}. ¡Vamos!` },
+      next: (ex, r, w, bw) => J(`Siguiente serie de ${ex}`, `${repTxt(r, 'es')} repeticiones`, bw ? (w ? `con peso corporal más ${VW(w, 'es')}` : 'con peso corporal') : w ? `con ${VW(w, 'es')}` : '', '¡Vamos!'), nextEx: ex => `Ahora sigue ${ex}. ¡Vamos!` },
     en: { on: 'Voice coach activated. Let\'s go!', test: 'Hi, I\'m your voice coach. Let\'s train together!', ten: 'Ten seconds', cd: 'Three, two, one', go: 'Let\'s work!', done: 'Set complete. Great job!', exDone: 'Exercise finished! Excellent work.',
       rest: s => `Rest for ${s >= 60 && s % 30 === 0 ? (s / 60) + (s === 60 ? ' minute' : ' minutes') : s + ' seconds'}`,
-      next: (ex, r, w, bw) => J(`Next set of ${ex}`, `${repTxt(r, 'en')} reps`, bw ? (w ? `with bodyweight plus ${num(w, 'en')} kilos` : 'with bodyweight') : w ? `with ${num(w, 'en')} kilos` : '', 'Let\'s go!'), nextEx: ex => `Next up: ${ex}. Let's go!` },
+      next: (ex, r, w, bw) => J(`Next set of ${ex}`, `${repTxt(r, 'en')} reps`, bw ? (w ? `with bodyweight plus ${VW(w, 'en')}` : 'with bodyweight') : w ? `with ${VW(w, 'en')}` : '', 'Let\'s go!'), nextEx: ex => `Next up: ${ex}. Let's go!` },
     pt: { on: 'Coach de voz ativado. Vamos com tudo!', test: 'Olá, sou sua coach de voz. Vamos treinar juntos!', ten: 'Dez segundos', cd: 'Três, dois, um', go: 'Bora trabalhar!', done: 'Série concluída. Muito bem!', exDone: 'Exercício concluído! Excelente trabalho.',
       rest: s => `Descanso de ${s >= 60 && s % 30 === 0 ? (s / 60).toLocaleString('pt') + (s === 60 ? ' minuto' : ' minutos') : s + ' segundos'}`,
-      next: (ex, r, w, bw) => J(`Próxima série de ${ex}`, `${repTxt(r, 'pt')} repetições`, bw ? (w ? `com peso corporal mais ${num(w, 'pt')} quilos` : 'com peso corporal') : w ? `com ${num(w, 'pt')} quilos` : '', 'Vamos!'), nextEx: ex => `Agora vem ${ex}. Vamos!` },
+      next: (ex, r, w, bw) => J(`Próxima série de ${ex}`, `${repTxt(r, 'pt')} repetições`, bw ? (w ? `com peso corporal mais ${VW(w, 'pt')}` : 'com peso corporal') : w ? `com ${VW(w, 'pt')}` : '', 'Vamos!'), nextEx: ex => `Agora vem ${ex}. Vamos!` },
   };
   const P = () => PH[VL()];
   // frases de ánimo variadas (cortas y fijas => cacheables)
@@ -310,7 +314,7 @@
     const msg = [];
     if (motOn() && tg && tg.w && tg.prevW && tg.w > tg.prevW && !prSaid[ls.dk + ls.i]) { prSaid[ls.dk + ls.i] = 1; msg.push(pick('pr')); }
     if (motOn() && sets && ls.s === sets - 1) msg.push(pick('lastSet'));
-    const nw = document.getElementById(`w_${ls.dk}_${ls.i}_${ls.s + 1}`); const nkg = (nw && parseFloat(nw.value) > 0) ? parseFloat(nw.value) : (tg && tg.w); const nbw = !!(tg && tg.bw) || !!(window.hpBW && window.hpBW(curName)); // el peso que vas a usar (el que arrastraste) antes que la sugerencia
+    const nw = document.getElementById(`w_${ls.dk}_${ls.i}_${ls.s + 1}`); const nkg = (nw && parseFloat(nw.value) > 0) ? (window.hpU ? window.hpU.toKg(parseFloat(nw.value)) : parseFloat(nw.value)) : (tg && tg.w); const nbw = !!(tg && tg.bw) || !!(window.hpBW && window.hpBW(curName)); // el peso que vas a usar (el que arrastraste) antes que la sugerencia
     msg.push(tg ? P().next(nm(tg.name), tg.reps || tg.lo, nkg, nbw) : P().go);
     return { last: false, lastEx: false, msg, curName, nextName };
   }
