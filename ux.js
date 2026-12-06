@@ -481,6 +481,7 @@
     if (c.id === 'fuel-card') { const n = c.querySelector('#fuel-note'); return { title: '🍌 ' + txt(c.querySelector('.fuel-head b, .fuel-head strong, .fuel-head h3') || c.querySelector('.fuel-head')).split(/(?<=entreno|workout|treino)/i)[0], meta: n ? txt(n).split(/[.!]/)[0] : '' }; }
     if (c.id === 'sore-card' && window.hpSoreMeta) return window.hpSoreMeta();
     if (c.id === 'cardio-card' && window.hpCardioMeta) return window.hpCardioMeta();
+    if (c.id === 'miss-card' && window.hpMissMeta) return window.hpMissMeta();
     if (c.id === 'ready-card') { const r = c.querySelector('.rd-res'); const m = r ? /^([^:.]+)/.exec(txt(r)) : null; return { meta: m ? m[1] : '' }; }
     if (c.id === 'warmup-section') { const n = c.querySelectorAll('.warmup-phase-card').length; return { title: '⚡ ' + txt(c.querySelector('.warmup-header-title')), meta: n ? L('phases', { n }) : '' }; }
     if (c.classList.contains('plan-card') && c.querySelector('#plan-controls')) { const ch = c.querySelector('.chips .on, .chips .active, .chips [aria-pressed="true"]'); const ps = c.querySelector('#phase-select'); const cy = typeof window.hpCycleMeta === 'function' ? window.hpCycleMeta() : ''; return { meta: cy || [ch ? txt(ch) : '', ps && ps.selectedOptions[0] ? txt(ps.selectedOptions[0]) : ''].filter(Boolean).join(' · ') }; }

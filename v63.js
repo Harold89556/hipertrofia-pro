@@ -77,6 +77,8 @@
   // PDE-11 · LÍMITES DE CARGA Y UNIDADES
   // =====================================================================
   const LB = 2.20462;
+  // v65: libras de una carga = el número exacto si la cargaste en libras (150 lb → 68,04 kg → 150), si no, de a 10 lb (el paso de carga)
+  const lbOf = kg => { const x = (+kg || 0) * LB; const r = Math.round(x); return Math.abs(x - r) < 0.06 ? r : Math.round(x / 10) * 10; };
   const LOWER_M = ['quads', 'hams', 'glutes', 'calves', 'abductors'];
   const LOWER_RX = /sentadilla|prensa|peso muerto|hip thrust|zancada|b[uú]lgara|femoral|cu[aá]driceps|talones|gemelo|pantorrilla|gl[uú]teo|abducci|aducci|step-up|puente|pull-through|buenos d[ií]as|hiperextensi|n[oó]rdico|hack|p[eé]ndulo|squat|deadlift|leg press|calf/i;
   function isLower(name, muscle) { if (muscle) return LOWER_M.includes(muscle); return LOWER_RX.test(String(name || '')); }
@@ -91,16 +93,17 @@
     toKg(d) { d = +d; if (!(d > 0)) return 0; return U.lb() ? Math.round(d / LB * 100) / 100 : d; },
     toDisp(kg) { kg = +kg; if (!(kg > 0)) return 0; return U.lb() ? kg * LB : kg; },
     // valor para un campo de carga (en la unidad elegida, redondeado al paso)
-    inStr(kg) { kg = +kg; if (!(kg > 0)) return ''; if (!U.lb()) return String(Math.round(kg * 100) / 100); return String(Math.round(kg * LB / 10) * 10); },
-    fmt(kg) { kg = +kg || 0; return U.lb() ? N(Math.round(kg * LB)) + ' lb' : N(kg, kg % 1 ? 1 : 0) + ' kg'; },
-    say(kg, l) { const v = U.lb() ? Math.round(kg * LB / 5) * 5 : kg; const n = String(v).replace('.', l === 'en' ? '.' : ','); return n + (U.lb() ? (l === 'en' ? ' pounds' : ' libras') : (l === 'pt' ? ' quilos' : ' kilos')); },
+    inStr(kg) { kg = +kg; if (!(kg > 0)) return ''; if (!U.lb()) return String(Math.round(kg * 100) / 100); return String(lbOf(kg)); },
+    fmt(kg) { kg = +kg || 0; return U.lb() ? N(lbOf(kg)) + ' lb' : N(kg, kg % 1 ? 1 : 0) + ' kg'; },
+    lbOf: kg => lbOf(kg),
+    say(kg, l) { const v = U.lb() ? lbOf(kg) : kg; /* v65: la voz dice el mismo número que ves en pantalla */ const n = String(v).replace('.', l === 'en' ? '.' : ','); return n + (U.lb() ? (l === 'en' ? ' pounds' : ' libras') : (l === 'pt' ? ' quilos' : ' kilos')); },
     set(u) { try { localStorage.setItem('hp_unit', u === 'lb' ? 'lb' : 'kg'); } catch (e) {} CS.set('hp_unit', u === 'lb' ? 'lb' : 'kg'); refreshWorkout(); try { if (typeof renderWorkoutHistory === 'function') renderWorkoutHistory(); } catch (e) {} unitPrefs(); },
     isLower
   };
   window.hpU = U;
   // texto con «80 kg» → «176 lb» (solo en modo libras)
   const KGRX = /(\d{1,4}(?:[.,]\d{1,2})?)(\s*)kg\b/g;
-  function convText(s) { if (!U.lb() || !s || s.indexOf('kg') < 0) return s; return s.replace(KGRX, (m, n) => { const v = parseFloat(n.replace(/\.(?=\d{3}\b)/, '').replace(',', '.')); return isFinite(v) ? N(Math.round(v * LB)) + ' lb' : m; }); }
+  function convText(s) { if (!U.lb() || !s || s.indexOf('kg') < 0) return s; return s.replace(KGRX, (m, n) => { const v = parseFloat(n.replace(/\.(?=\d{3}\b)/, '').replace(',', '.')); return isFinite(v) ? N(lbOf(v)) + ' lb' : m; }); }
   window.hpConvText = convText;
   function convNode(root) {
     if (!root || !U.lb()) return;
@@ -326,6 +329,7 @@
   }
   function pumpTarget(tgt) { return String(tgt || '').replace(/(\d+)\s*[-–]\s*(\d+)(\s*reps)/i, (m, a, b, r) => (+b <= 8 ? '10-12' : +b <= 12 ? '12-15' : a + '-' + b) + r); }
   function restRir(rest, txt) { const p = String(rest || '').split('|'); return p.length > 1 ? txt + ' |' + p.slice(1).join('|') : rest; }
+  window.hpSoreAdjustDay = (dk, day) => soreAdjustDay(dk, day); // v65: lo usa la recuperación de un día perdido
   function soreAdjustDay(dk, day) {
     const st = soreGet(), date = todayISO(), rec = (st.d || {})[date];
     const pump = !!(st.pump && st.pump[dk]);
@@ -354,11 +358,13 @@
       try {
         let plan = null; try { plan = getPlan(u); } catch (e) {}
         const out = Object.assign({}, p); const sw = (function () { try { return getSwaps(); } catch (e) { return {}; } })();
-        if (plan && plan.fixed === 'open5') Object.keys(FIN).forEach(dk => {
+        if (plan && plan.fixed === 'open5') Object.keys(FIN).forEach(fdk => {
+          // v65: con días elegidos a mano, el remate va al mismo día de la rutina (Empuje, Tirón, Piernas…) aunque caiga otro día de la semana
+          const O5 = ['lunes', 'martes', 'miercoles', 'jueves', 'viernes'], sch = plan.schedule || O5; const dk = sch.length === 5 ? sch[O5.indexOf(fdk)] : fdk;
           const d = out[dk]; if (!d || d.recovery || !d.exercises || !d.exercises.length) return;
           const exs = d.exercises.slice();
           const add = [], G = T('g') || {};
-          FIN[dk].forEach(f => { if (exs.some(e => e.name === f[0] || e.origName === f[0])) return; const ci = exs.findIndex(e => /cardio|liss/i.test(e.origName || e.name)); const at = ci >= 0 ? ci : exs.length; const x = finEx(dk, at, f, sw); exs.splice(at, 0, x); /* v64: el cardio suave queda siempre al final */ add.push((x.finisher === 'abs' ? G.abdomen : G.antebrazos) + ' +' + (x.sets || 3)); });
+          FIN[fdk].forEach(f => { if (exs.some(e => e.name === f[0] || e.origName === f[0])) return; const ci = exs.findIndex(e => /cardio|liss/i.test(e.origName || e.name)); const at = ci >= 0 ? ci : exs.length; const x = finEx(dk, at, f, sw); exs.splice(at, 0, x); /* v64: el cardio suave queda siempre al final */ add.push((x.finisher === 'abs' ? G.abdomen : G.antebrazos) + ' +' + (x.sets || 3)); });
           const vol = d.volume && add.length ? String(d.volume).replace(/\.\s*$/, '') + ' | ' + add.join(' | ') + '.' : d.volume;
           out[dk] = Object.assign({}, d, { exercises: exs, volume: vol });
         });

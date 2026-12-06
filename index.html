@@ -6566,6 +6566,8 @@ ${timedSecs ? `
     const WEEKDAY_LABEL = { lunes: 'Lunes', martes: 'Martes', miercoles: 'Miércoles', jueves: 'Jueves', viernes: 'Viernes', sabado: 'Sábado', domingo: 'Domingo', descanso: 'Día de Descanso' };
     // Días de entrenamiento por frecuencia (con descansos intercalados cuando se puede)
     const FREQ_SCHEDULE = {
+      1: ['miercoles'],
+      2: ['lunes', 'jueves'],
       3: ['lunes', 'miercoles', 'viernes'],
       4: ['lunes', 'martes', 'jueves', 'viernes'],
       5: ['lunes', 'martes', 'miercoles', 'jueves', 'viernes'],
@@ -6704,7 +6706,7 @@ ${timedSecs ? `
       postshow: { label: 'Post-show / dieta inversa', vol: 0.8, kcal: 0.92, prot: 2.2, fat: 0.25, rate: [0, 0.5],
         cardio: 'Bajá el cardio gradualmente: 3×20 min/semana', info: 'Dieta inversa: arrancás un poco debajo del mantenimiento y subís +100-150 kcal por semana para recuperar hormonas y energía sin rebote.' }
     };
-    const FREQ_ACTIVITY = { 3: 1.45, 4: 1.5, 5: 1.55, 6: 1.65, 7: 1.7 };
+    const FREQ_ACTIVITY = { 1: 1.3, 2: 1.375, 3: 1.45, 4: 1.5, 5: 1.55, 6: 1.65, 7: 1.7 };
     // ===== REGLAS GENERALES DE DIETA (editables por el administrador; tabla app_config 'diet_rules') =====
     const DR_PH = ['volumen', 'definicion', 'precontest', 'mantenimiento', 'postshow'];
     const DR_CAT = ['open', 'classic', 'mens_physique', 'ganar_masa', 'wellness', 'bikini', 'mujer_gluteos', 'mujer_tonificar', 'figure', 'womens_physique'];
@@ -6858,7 +6860,7 @@ ${timedSecs ? `
         use.forEach(i => { days[i].alloc[mus] = Math.min(10, base + (rest-- > 0 ? 1 : 0)); });
       }
       // tope de series por sesión (calidad > cantidad): recorta primero lo menos prioritario
-      const cap = { 3: 30, 4: 26, 5: 24, 6: 22 }[trainDays] || 24;
+      const cap = { 1: 30, 2: 30, 3: 30, 4: 26, 5: 24, 6: 22 }[trainDays] || 24;
       days.forEach(d => {
         let sum = () => Object.values(d.alloc).reduce((a, b) => a + b, 0);
         let guard = 200;
@@ -6925,7 +6927,7 @@ ${timedSecs ? `
       user = user || (getUsersDB()[currentUser]) || {};
       const s = currentUser ? getSettings() : { frequency: 5, phase: 'recreativo' };
       const m = currentUser ? cloudStore.getItem(`body_metrics_${currentUser}`) : '';
-      const sig = [LANG, user.goal, user.gender, user.height, s.frequency, s.phase, m && m.length, m && m.slice(0, 200)].join('|');
+      const sig = [LANG, user.goal, user.gender, user.height, s.frequency, (s.days || []).join(','), s.phase, m && m.length, m && m.slice(0, 200)].join('|');
       if (!_programCache || _programSig !== sig) { _programCache = buildProgram(user, s); _programSig = sig; }
       return _programCache;
     }
@@ -7048,7 +7050,7 @@ ${timedSecs ? `
     }
     function hpCompPlan(u) {
       const td = dlToday(), on = hpCompOn(), s = getSettings();
-      const key = [td, _compVer, on, s.phase, s.frequency, s.kcalAdjust, u.weight, u.goal].join('|');
+      const key = [td, _compVer, on, s.phase, s.frequency, (s.days || []).join(','), window.hpMissVer || 0, s.kcalAdjust, u.weight, u.goal].join('|');
       if (_compMemo && _compMemo.key === key) return _compMemo;
       const plan = { key, cuts: {}, src: [] };
       if (!on) return (_compMemo = plan);
@@ -7189,7 +7191,7 @@ ${timedSecs ? `
       const s = getSettings(); if (s.frequency === f) return;
       const keys = resetWeekLogsConfirm(t('confirm.freq', { n: f })); if (keys === null) return;
       keys.forEach(k => cloudStore.removeItem(k));
-      s.frequency = f; saveSettings(s);
+      s.frequency = f; delete s.days; delete s.freqBase; saveSettings(s); // v65: los chips vuelven a los días de siempre
       refreshAll(); showToast(t('toast.freq', { n: f }));
     }
     function setPhase(p) {
@@ -8733,7 +8735,7 @@ ${timedSecs ? `
     function getDayLock() { try { return JSON.parse(cloudStore.getItem(dayLockKey()) || '{}') || {}; } catch (e) { return {}; } }
     function saveDayLock(l) { if (!window._hpCloudLoaded || !currentUser) return; l.at = new Date().toISOString(); cloudStore.setItem(dayLockKey(), JSON.stringify(l)); }
     function hpSameNames(a, b) { return a.length === b.length && a.every((e, i) => b[i] && e.name === b[i].name); }
-    function hpLockSig() { const s = getSettings(), u = getUsersDB()[currentUser] || {}; return [planKey(u.goal), s.frequency, s.phase].join('|'); }
+    function hpLockSig() { const s = getSettings(), u = getUsersDB()[currentUser] || {}; return [planKey(u.goal), s.frequency, s.phase].join('|') + (s.days && s.days.length ? '|' + s.days.join(',') : ''); } // v65: días elegidos a mano = su propio bloqueo (los de siempre no cambian)
     function hpNormDay(x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim(); }
     function hpLatOk(exs, n) { return exs.every((e, i) => hpGroupMates(exs, i).every(j => hpUni(n[j]) === hpUni(n[i]))); }
     // primera vez (o cambio de frecuencia/fase/objetivo): toma lo último que hiciste ese día, ejercicio por ejercicio
@@ -9087,8 +9089,9 @@ ${timedSecs ? `
   <script src="superset.js?v=9"></script>
   <script src="features.js?v=5"></script>
   <script src="guide.js?v=5"></script>
-  <script src="ux.js?v=8"></script>
-  <script src="v63.js?v=2"></script>
+  <script src="ux.js?v=9"></script>
+  <script src="v63.js?v=3"></script>
   <script src="v64.js?v=1"></script>
+  <script src="v65.js?v=1"></script>
 </body>
 </html>
