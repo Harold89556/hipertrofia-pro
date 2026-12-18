@@ -591,7 +591,7 @@
       }
       setHead(it, html);
       // al completar el ejercicio abierto pasamos solos al siguiente sin terminar (sin reproducir nada)
-      if (prevDone[key] === false && all && it.classList.contains('ux-open')) {
+      if (prevDone[key] === false && all && it.classList.contains('ux-open') && !window._v66RirPending) {
         const nx = items.slice(i + 1).find(o => !o.querySelector(':scope > .ux-h .ux-bd.ok') && !o.classList.contains('sore-skip'));
         if (nx) setTimeout(() => { if (it.classList.contains('ux-open')) setOpen(nx, true); }, 900);
       }
