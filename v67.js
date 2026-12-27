@@ -382,7 +382,7 @@
   function buildFilterUI(container, opts) {
     const musL = T('mus'), eqL = T('eq');
     const gym = opts.gym || (window.hpActiveGym ? window.hpActiveGym() : null);
-    const state = { q: '', m: opts.defaultMuscle || '', eq: '', onlyGym: !!opts.forceGym, eqSet: opts.forceGym && gym ? new Set(gym.eq || []) : null, lat: opts.lat, pickable: !!opts.pickable };
+    const state = { q: '', m: opts.defaultMuscle || '', eq: '', onlyGym: !!opts.forceGym, eqSet: opts.forceGym && gym ? (window.hpGymLegacySet ? window.hpGymLegacySet(gym) : new Set(gym.eq || [])) : null, lat: opts.lat, pickable: !!opts.pickable };
 
     const mOpts = `<option value="">${esc(T('catAllM'))}</option>` + Object.keys(musL).map(k => `<option value="${k}"${state.m === k ? ' selected' : ''}>${esc(musL[k])}</option>`).join('');
     const eOpts = `<option value="">${esc(T('catAllEq'))}</option>` + Object.keys(eqL).map(k => `<option value="${k}">${esc(eqL[k])}</option>`).join('');
@@ -407,7 +407,7 @@
     inp.addEventListener('input', () => { state.q = inp.value; upd(); });
     ms.addEventListener('change', () => { state.m = ms.value; upd(); });
     es.addEventListener('change', () => { state.eq = es.value; upd(); });
-    if (cb) cb.addEventListener('change', () => { state.eqSet = cb.checked && gym ? new Set(gym.eq || []) : null; upd(); });
+    if (cb) cb.addEventListener('change', () => { state.eqSet = cb.checked && gym ? (window.hpGymLegacySet ? window.hpGymLegacySet(gym) : new Set(gym.eq || [])) : null; upd(); });
 
     res.innerHTML = `<p class="pc-note">${esc(T('catLoading'))}</p>`;
     window.hpLoadFullCatalog().then(() => upd());
