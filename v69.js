@@ -22,7 +22,7 @@
       gStart: '▶ Iniciar GPS', gPause: '⏸ Pausar', gResume: '▶ Reanudar', gFinish: '✓ Finalizar y guardar', gDiscard: '✕ Descartar', gDiscardAsk: '¿Descartar este recorrido?',
       mTime: 'Tiempo', mDist: 'Distancia', mSpd: 'Vel. actual', mAvg: 'Vel. prom.', mPace: 'Ritmo', mKcal: 'Calorías',
       gIdle: 'Elegí la actividad y tocá Iniciar GPS al aire libre.', gWait: 'Buscando señal GPS…', gOn: 'GPS activo · precisión {a} m', gPaused: 'En pausa',
-      gDenied: 'No hay permiso de ubicación. Activalo en el navegador para usar el GPS.', gNoGeo: 'Este dispositivo no tiene GPS disponible.', gErr: 'Señal GPS débil, seguimos intentando…',
+      gDenied: 'No hay permiso de ubicación. Activá Ubicación en los ajustes de la app o navegador para usar el GPS.', gNoGeo: 'Este dispositivo no tiene GPS disponible.', gErr: 'Señal GPS débil, seguimos intentando…',
       mapErr: 'No se pudo cargar el mapa (¿sin internet?). El GPS sigue midiendo y dibujamos tu ruta igual.',
       awake: 'ℹ️ Pantalla', awakeTxt: 'Mantenemos la pantalla encendida mientras grabás (si el navegador lo permite). En la web/PWA, si bloqueás la pantalla el teléfono puede pausar el GPS: dejala encendida o usá la app.',
       gSaved: '✓ Recorrido guardado: {d} km · +{k} kcal', gShort: 'Recorrido muy corto para guardar.',
@@ -38,7 +38,7 @@
       gStart: '▶ Start GPS', gPause: '⏸ Pause', gResume: '▶ Resume', gFinish: '✓ Finish & save', gDiscard: '✕ Discard', gDiscardAsk: 'Discard this route?',
       mTime: 'Time', mDist: 'Distance', mSpd: 'Speed', mAvg: 'Avg speed', mPace: 'Pace', mKcal: 'Calories',
       gIdle: 'Pick an activity and tap Start GPS outdoors.', gWait: 'Searching GPS signal…', gOn: 'GPS active · accuracy {a} m', gPaused: 'Paused',
-      gDenied: 'Location permission denied. Enable it in your browser to use GPS.', gNoGeo: 'GPS is not available on this device.', gErr: 'Weak GPS signal, still trying…',
+      gDenied: 'Location permission denied. Enable Location in your app or browser settings to use GPS.', gNoGeo: 'GPS is not available on this device.', gErr: 'Weak GPS signal, still trying…',
       mapErr: 'The map could not load (offline?). GPS keeps measuring and your route is still drawn.',
       awake: 'ℹ️ Screen', awakeTxt: 'We keep the screen on while recording (when the browser allows it). In web/PWA mode, locking the screen may pause GPS: keep it on or use the app.',
       gSaved: '✓ Route saved: {d} km · +{k} kcal', gShort: 'Route too short to save.',
@@ -54,7 +54,7 @@
       gStart: '▶ Iniciar GPS', gPause: '⏸ Pausar', gResume: '▶ Retomar', gFinish: '✓ Finalizar e salvar', gDiscard: '✕ Descartar', gDiscardAsk: 'Descartar este percurso?',
       mTime: 'Tempo', mDist: 'Distância', mSpd: 'Vel. atual', mAvg: 'Vel. média', mPace: 'Ritmo', mKcal: 'Calorias',
       gIdle: 'Escolha a atividade e toque em Iniciar GPS ao ar livre.', gWait: 'Procurando sinal de GPS…', gOn: 'GPS ativo · precisão {a} m', gPaused: 'Pausado',
-      gDenied: 'Sem permissão de localização. Ative no navegador para usar o GPS.', gNoGeo: 'GPS indisponível neste aparelho.', gErr: 'Sinal de GPS fraco, tentando…',
+      gDenied: 'Sem permissão de localização. Ative a Localização nos ajustes do app ou navegador para usar o GPS.', gNoGeo: 'GPS indisponível neste aparelho.', gErr: 'Sinal de GPS fraco, tentando…',
       mapErr: 'Não foi possível carregar o mapa (sem internet?). O GPS continua medindo e a rota é desenhada.',
       awake: 'ℹ️ Tela', awakeTxt: 'Mantemos a tela ligada enquanto grava (se o navegador permitir). Na web/PWA, bloquear a tela pode pausar o GPS: deixe-a ligada ou use o app.',
       gSaved: '✓ Percurso salvo: {d} km · +{k} kcal', gShort: 'Percurso muito curto para salvar.',
@@ -130,7 +130,7 @@
     let b = $('v69-diet');
     const k = user() ? todayKcal() : 0;
     if (!k) { if (b) b.style.display = 'none'; return; }
-    if (!b) { b = document.createElement('div'); b.id = 'v69-diet'; b.className = 'v69-diet'; tab.insertBefore(b, tab.firstElementChild ? tab.firstElementChild.nextSibling : null); }
+    if (!b) { b = document.createElement('div'); b.id = 'v69-diet'; b.className = 'v69-diet'; const ug = tab.querySelector('.ux-goals'); if (ug) ug.insertAdjacentElement('afterend', b); else tab.prepend(b); }
     b.style.display = '';
     b.innerHTML = `<b>${esc(T('diet', { k }))}</b><small>${esc(T('dietSub'))}</small>`;
   }
@@ -278,7 +278,7 @@
     gps.last = { pt, t }; gps.pts.push(pt);
     updGps();
   }
-  function onErr(er) { gps.err = er && er.code === 1 ? T('gDenied') : T('gErr'); if (er && er.code === 1) { stopWatch(); gps.state = gps.pts.length ? 'paused' : 'idle'; if (gps.state === 'paused' && gps.t0) { gps.ms += Date.now() - gps.t0; gps.t0 = 0; } } updGps(); }
+  function onErr(er) { gps.err = er && er.code === 1 ? T('gDenied') : T('gErr'); if (er && er.code === 1) { stopWatch(); gps.state = gps.pts.length ? 'paused' : 'idle'; if (gps.state === 'paused' && gps.t0) { gps.ms += Date.now() - gps.t0; gps.t0 = 0; } toast(T('gDenied')); } updGps(); }
   function startWatch() {
     if (!('geolocation' in navigator)) { gps.err = T('gNoGeo'); gps.state = 'idle'; updGps(); return false; }
     gps.watch = navigator.geolocation.watchPosition(onPos, onErr, { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 });
@@ -289,7 +289,7 @@
   async function wakeOn() { try { if ('wakeLock' in navigator && !gps.wake) { gps.wake = await navigator.wakeLock.request('screen'); gps.wake.addEventListener && gps.wake.addEventListener('release', () => { gps.wake = null; }); } } catch (e) {} }
   function wakeOff() { try { if (gps.wake) gps.wake.release(); } catch (e) {} gps.wake = null; }
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && gps.state === 'run') wakeOn(); });
-  function gpsStart() { gps.err = ''; gps.state = 'run'; gps.t0 = Date.now(); gps.ms = 0; gps.pts = []; gps.dist = 0; gps.kcal = 0; gps.last = null; gps.acc = null; gps.spd = 0; if (startWatch()) { rerender(); } }
+  function gpsStart() { stopWatch(); gps.err = ''; gps.state = 'run'; gps.t0 = Date.now(); gps.ms = 0; gps.pts = []; gps.dist = 0; gps.kcal = 0; gps.last = null; gps.acc = null; gps.spd = 0; rerender(); startWatch(); }
   function gpsPause() { if (gps.state !== 'run') return; gps.ms += Date.now() - gps.t0; gps.t0 = 0; gps.state = 'paused'; gps.spd = 0; stopWatch(); gps.last = null; updGps(); }
   function gpsResume() { if (gps.state !== 'paused') return; gps.err = ''; gps.state = 'run'; gps.t0 = Date.now(); gps.last = null; startWatch(); updGps(); }
   function gpsReset() { stopWatch(); Object.assign(gps, { state: 'idle', pts: [], dist: 0, kcal: 0, ms: 0, t0: 0, spd: 0, acc: null, err: '', last: null }); rerender(); }
